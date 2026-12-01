@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="es">
 <head>
@@ -21,7 +20,12 @@
       </span>
         </a>
 
-
+        <nav class="main-nav">
+            <a href="#inicio" class="nav-link nav-selected">Estudio</a>
+            <a href="#registro" class="nav-link">Bitácora</a>
+            <a href="#comparar" class="nav-link">Comparación</a>
+            <a href="#ayuda" class="nav-link">Conceptos</a>
+        </nav>
 
         <div class="live-label">
             <i></i> MOTOR PYTHON <span>· LOCAL</span>
@@ -35,15 +39,11 @@
             <div class="intro-copy">
         <span class="overline">
           <span class="overline-line"></span>
-          LABORATORIO INTERACTIVO
+          PROYECTO SISTEMAS OPERATIVOS
         </span>
 
                 <h1>Una cocina.<br><em>Muchos hilos.</em></h1>
 
-                <p>
-                    Mira cómo los cocineros compiten por un ingrediente
-                    y descubre qué cambia al activar el mutex.
-                </p>
             </div>
 
             <div class="intro-art" aria-hidden="true">
@@ -149,117 +149,108 @@
                 </div>
             </div>
 
-            <div class="workfloor">
+            <!-- =============================================
+                 COCINA: cada cocinero es un hilo de Python.
+                 Caminan desde su fogón hasta el refrigerador
+                 (memoria compartida). Con mutex hacen fila.
+                 ============================================= -->
+            <div class="kitchen-scroll">
+                <div class="kitchen" id="kitchen">
 
-                <!-- ESTACION 1 -->
-                <div class="station orders-station">
-                    <div class="station-top">
-                        <span class="station-step">01</span>
-                        <div>
-                            <b>Pedidos entrantes</b>
-                            <small>COLA DE TRABAJO</small>
+                    <!-- Pared con azulejos -->
+                    <div class="k-wall" aria-hidden="true"></div>
+
+                    <!-- 01 · COMANDAS: cola de pedidos -->
+                    <div class="k-rail">
+                        <span class="k-label"><b>01</b> Comandas · cola de pedidos</span>
+                        <div class="k-tickets" id="order-list"></div>
+                    </div>
+
+                    <!-- 04 · PASE: despacho de platos -->
+                    <div class="k-pass" id="k-pass">
+                        <span class="k-label"><b>04</b> Pase · despacho</span>
+                        <div class="k-pass-window">
+                            <div class="plate-row" id="tray-plates"></div>
+                        </div>
+                        <div class="k-pass-count">
+                            <strong id="tray-count">0</strong> platos entregados
                         </div>
                     </div>
 
-                    <div class="orders-surface">
-                        <div class="order-list" id="order-list">
-                            <div class="empty-order">
-                                Aquí aparecerán los pedidos al ejecutar.
+                    <!-- 03 · REFRIGERADOR / VITRINA: memoria compartida -->
+                    <div class="k-fridge" id="resource-card">
+                        <span class="k-label k-label-dark"><b>03</b> Memoria compartida</span>
+                        <div class="k-fridge-head">
+                            <span class="k-fridge-emoji" id="resource-emoji">🍗</span>
+                            <div>
+                                <strong id="resource-name">Pollo</strong>
+                                <small id="resource-kind">variable int</small>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="station-foot">
-                        Cada cocinero recibe un pedido distinto.
-                    </div>
-                </div>
-
-                <!-- ESTACION 2 -->
-                <div class="station cook-station">
-                    <div class="station-top">
-                        <span class="station-step">02</span>
-                        <div>
-                            <b>Equipo de cocina</b>
-                            <small>HILOS EN EJECUCIÓN</small>
+                        <div class="k-fridge-door">
+                            <div class="unit-row" id="resource-units"></div>
+                            <div class="k-fridge-count">
+                                <strong id="resource-count">1</strong>
+                                <span>unidades</span>
+                            </div>
+                            <span class="k-handle" aria-hidden="true"></span>
                         </div>
-                    </div>
 
-                    <div class="cooks" id="cooks">
-                        <div class="placeholder">
-                            Los cocineros aparecerán aquí al iniciar la prueba.
-                        </div>
-                    </div>
-
-                    <div class="station-foot" id="cook-progress">
-                        0 cocineros activos
-                    </div>
-                </div>
-
-                <!-- ESTACION 3 -->
-                <div class="station pantry-station">
-                    <div class="station-top">
-                        <span class="station-step">03</span>
-                        <div>
-                            <b>Inventario</b>
-                            <small>MEMORIA COMPARTIDA</small>
-                        </div>
-                    </div>
-
-                    <div class="resource" id="resource-card">
-                        <span class="resource-emoji" id="resource-emoji">🍗</span>
-                        <strong class="resource-name" id="resource-name">Pollo</strong>
-                        <small class="resource-kind" id="resource-kind">
-                            variable int
+                        <div class="k-lock" id="k-lock">🔓 Libre</div>
+                        <span class="resource-badge" id="resource-badge">● Disponible</span>
+                        <small class="k-fridge-foot" id="resource-description">
+                            Variable entera · pollo
                         </small>
-
-                        <div class="resource-stock">
-                            <strong id="resource-count">1</strong>
-                            <span>UNIDADES</span>
-                        </div>
-
-                        <span class="resource-badge" id="resource-badge">
-              ● Disponible
-            </span>
                     </div>
 
-                    <div class="station-foot" id="resource-description">
-                        Variable entera · pollo
+                    <!-- ZONA DE SECCIÓN CRÍTICA (frente al refrigerador) -->
+                    <div class="k-zone" id="k-zone">
+                        <span class="k-zone-label" id="k-zone-label">
+                            Sección crítica
+                        </span>
                     </div>
+
+                    <!-- FILA DE ESPERA DEL MUTEX -->
+                    <div class="k-queue" id="k-queue">
+                        <span class="k-label"><b>⏳</b> Fila de espera del mutex</span>
+                        <div class="k-queue-spots" id="k-queue-spots"></div>
+                        <span class="k-queue-note" id="k-queue-note">
+                            Aquí esperan los hilos bloqueados
+                        </span>
+                    </div>
+
+                    <!-- 02 · FOGONES: un hilo por cocinero -->
+                    <span class="k-label k-line-label"><b>02</b> Equipo de cocina · hilos</span>
+                    <div class="k-line" id="k-line"></div>
+
+                    <!-- Capa donde caminan los cocineros -->
+                    <div class="k-actors" id="k-actors"></div>
                 </div>
+            </div>
 
-                <!-- ESTACION 4 -->
-                <div class="station delivery-station">
-                    <div class="station-top">
-                        <span class="station-step">04</span>
-                        <div>
-                            <b>Despacho</b>
-                            <small>ENTREGA DE PLATOS</small>
-                        </div>
-                    </div>
-
-                    <div class="tray">
-                        <span class="tray-symbol">🍽️</span>
-                        <strong id="tray-count">0</strong>
-                        <small>reservas atendidas</small>
-                    </div>
-
-                    <div class="station-foot">
-                        Confirmaciones de los cocineros.
-                    </div>
-                </div>
+            <div class="kitchen-foot">
+                <span id="cook-progress">0 cocineros activos</span>
+                <span>El orden real lo decide el planificador del sistema operativo.</span>
             </div>
 
             <!-- SECCION CRITICA Y REPRODUCCION -->
             <div class="runtime-panel">
 
                 <div class="critical-info" id="critical-info">
-                    <div class="runtime-symbol">🔐</div>
+                    <div class="runtime-symbol" id="lock-icon">🔓</div>
 
                     <div class="critical-copy">
                         <strong>Sección crítica</strong>
                         <span id="critical-text">
               Consulta, validación y actualización del recurso.
             </span>
+
+                        <!-- NUEVO: quién tiene el mutex y quién espera -->
+                        <div class="mutex-board">
+                            <span class="mutex-owner" id="mutex-owner">🔓 Dueño: nadie (libre)</span>
+                            <span class="mutex-queue" id="mutex-queue">Esperando: nadie</span>
+                        </div>
                     </div>
 
                     <span class="critical-lock" id="critical-lock">
@@ -314,10 +305,12 @@
             </div>
 
             <div class="legend">
-                <span><i class="dot green"></i> Disponible</span>
-                <span><i class="dot blue"></i> Trabajando</span>
-                <span><i class="dot orange"></i> Conflicto</span>
-                <span><i class="dot gray"></i> Esperando</span>
+                <span><i class="dot owner"></i> Tiene el mutex 🔒</span>
+                <span><i class="dot green"></i> En sección crítica</span>
+                <span><i class="dot orange"></i> En la fila, esperando turno</span>
+                <span><i class="dot blue"></i> Plato entregado</span>
+                <span><i class="dot red"></i> Conflicto / sin stock</span>
+                <span class="legend-phases">Fases: <b>Consultar</b> → <b>Validar</b> → <b>Actualizar</b></span>
             </div>
         </section>
 

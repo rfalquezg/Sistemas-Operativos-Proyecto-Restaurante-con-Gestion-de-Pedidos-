@@ -1,4 +1,3 @@
-
 /* ============================================
    GESTION DE PEDIDOS - GRUPO 6
    ESTUDIO VISUAL DE CONCURRENCIA
@@ -1831,4 +1830,1230 @@ footer {
 /* Ocultar botones de navegación superior */
 .main-nav {
     display: none !important;
+}
+
+/* ============================================
+   NUEVO: DUEÑO DEL MUTEX Y FILA DE ESPERA
+   ============================================ */
+
+.mutex-board {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.critical-copy .mutex-owner {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--rosa-borde);
+    color: var(--granate);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.critical-copy .mutex-owner.held {
+    background: var(--granate);
+    border-color: var(--granate);
+    color: #fff;
+}
+
+.critical-copy .mutex-owner.off {
+    color: #a15a68;
+    font-weight: 600;
+}
+
+.critical-copy .mutex-queue {
+    color: #9b4b2b;
+    font-size: 11px;
+}
+
+.critical-copy .queue-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #ffe8db;
+    border: 1px solid #d8875c;
+    color: #9b4b2b;
+    font-size: 10px;
+    font-weight: 700;
+    animation: esperar-turno 1.5s ease-in-out infinite;
+}
+
+/* Candado sobre el cocinero que tiene el mutex */
+.cook.owner {
+    position: relative;
+    border: 2px solid var(--granate);
+}
+
+.cook.owner::after {
+    content: "🔒";
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    padding: 3px 5px;
+    border-radius: 999px;
+    background: var(--granate);
+    font-size: 12px;
+    line-height: 1;
+}
+
+/* Destello cuando un hilo recibe el acceso */
+.cook.granted {
+    animation: acceso-concedido 0.9s ease-out;
+}
+
+@keyframes acceso-concedido {
+    0%   { box-shadow: 0 0 0 0 #2e9e5b99; background: #dff5e7; }
+    100% { box-shadow: 0 0 0 14px #2e9e5b00; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cook.granted,
+    .critical-copy .queue-chip {
+        animation: none;
+    }
+}
+
+
+/* ============================================
+   NUEVO: MEJORA VISUAL DE LA COCINA
+   ============================================ */
+
+/* Estaciones con más profundidad */
+.station {
+    background: linear-gradient(180deg, #ffffff 0%, #fff5f7 100%);
+    box-shadow: 0 1px 2px #571b2b0d, 0 8px 24px -12px #571b2b26;
+}
+
+.station-top {
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f3e1e5;
+}
+
+.station-step {
+    background: linear-gradient(135deg, var(--rojo), var(--granate));
+    color: #fff;
+    box-shadow: 0 4px 10px -4px #842b3a80;
+}
+
+/* Pedidos */
+.order-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-left: 4px solid #e8c4cb;
+    font-weight: 600;
+    box-shadow: 0 1px 2px #571b2b0a;
+}
+
+.order-item.done {
+    border-left-color: var(--rojo);
+}
+
+.order-item.fail {
+    background: #fde8e6;
+    border-color: #e3a49c;
+    border-left-color: #c0392b;
+    color: #9a2c20;
+}
+
+.order-item.ghost,
+.cook.ghost {
+    background: transparent;
+    border-style: dashed;
+    opacity: 0.6;
+    box-shadow: none;
+}
+
+/* Cocineros */
+.cook {
+    padding: 12px 8px 10px;
+    box-shadow: 0 1px 3px #571b2b12;
+}
+
+.cook .avatar {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    background: #fff0f3;
+    border-radius: 50%;
+    transition: background 0.25s;
+}
+
+.cook.active .avatar   { background: #f4c8d2; }
+.cook.waiting .avatar  { background: #ffd9c4; }
+.cook.done .avatar     { background: #f1e4e8; }
+.cook.fail .avatar     { background: #fbd5d1; }
+
+.cook.done {
+    background: #fbf6f7;
+    border-color: #d9a5b1;
+}
+
+.cook.fail {
+    background: #fdf0ef;
+    border-color: #c0392b;
+}
+
+.cook.fail .state {
+    color: #9a2c20;
+}
+
+/* Fases: Consultar -> Validar -> Actualizar */
+.phases {
+    display: flex;
+    gap: 3px;
+    margin-top: 9px;
+}
+
+.phases i {
+    flex: 1;
+    padding: 3px 0;
+    border-radius: 4px;
+    background: #f5e6e9;
+    color: #b8949c;
+    font-size: 8px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    transition: background 0.25s, color 0.25s;
+}
+
+.phases i.on {
+    background: var(--rojo);
+    color: #fff;
+}
+
+.phases i.done {
+    background: #f0c3cc;
+    color: var(--granate);
+}
+
+.phases i.fail {
+    background: #c0392b;
+    color: #fff;
+}
+
+/* Inventario: unidades dibujadas */
+.unit-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    max-width: 150px;
+    margin-top: 10px;
+}
+
+.unit {
+    font-size: 18px;
+    line-height: 1;
+    transition: opacity 0.3s, filter 0.3s, transform 0.3s;
+}
+
+.unit.used {
+    opacity: 0.25;
+    filter: grayscale(1);
+    transform: scale(0.8);
+}
+
+.resource-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #ffffffb3;
+    font-weight: 700;
+}
+
+/* Despacho: un plato por reserva */
+.plate-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    max-width: 160px;
+}
+
+.plate {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #fbe2e7;
+    border: 1px solid #e3aab6;
+    font-size: 14px;
+    animation: aparecer 0.4s ease-out;
+}
+
+.plate.dup {
+    background: #ffe1cf;
+    border-color: #c75b35;
+    color: #a3421f;
+    font-weight: 800;
+}
+
+/* Sección crítica: candado grande */
+.runtime-symbol {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: #fff;
+    border: 2px solid var(--rosa-borde);
+    font-size: 26px;
+    transition: background 0.25s, border-color 0.25s;
+}
+
+.runtime-symbol.held {
+    background: var(--granate);
+    border-color: var(--granate);
+    animation: candado-ocupado 1.6s ease-in-out infinite;
+}
+
+.runtime-symbol.off {
+    background: #f6eef0;
+    border-style: dashed;
+}
+
+@keyframes candado-ocupado {
+    0%, 100% { box-shadow: 0 0 0 0 #842b3a40; }
+    50%      { box-shadow: 0 0 0 8px #842b3a00; }
+}
+
+.critical-info {
+    background: linear-gradient(180deg, #ffffff 0%, #fff3f5 100%);
+    box-shadow: 0 8px 24px -12px #571b2b26;
+}
+
+.critical-info.no-mutex {
+    border-style: dashed;
+}
+
+.critical-lock {
+    align-self: flex-start;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--rosa-borde);
+    font-weight: 700;
+}
+
+/* Leyenda tipo etiquetas */
+.legend {
+    gap: 8px;
+    align-items: center;
+}
+
+.legend > span {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--rosa-borde);
+}
+
+.legend .legend-phases {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+}
+
+.legend .legend-phases b {
+    margin: 0 3px;
+    color: var(--granate);
+}
+
+.dot.owner { background: var(--granate); }
+.dot.green { background: var(--rojo); }
+.dot.orange { background: #d8875c; }
+.dot.blue { background: #d9a5b1; }
+.dot.red { background: #c0392b; }
+
+@media (prefers-reduced-motion: reduce) {
+    .runtime-symbol.held,
+    .plate {
+        animation: none;
+    }
+}
+
+/* Cocinero que reservó con un dato viejo */
+.cook.conflict {
+    background: #ffe9dd;
+    border: 2px solid #c75b35;
+    animation: sacudir 0.4s;
+}
+
+.cook.conflict .avatar { background: #ffd2bb; }
+
+.cook.conflict .state {
+    color: #a3421f;
+    font-weight: 800;
+}
+
+.cook.conflict .phases i.on {
+    background: #c75b35;
+}
+
+/* ============================================
+   COCINA ANIMADA
+   Fogones (hilos) -> fila del mutex -> sección
+   crítica frente al refrigerador -> pase.
+   ============================================ */
+
+.kitchen-scroll {
+    overflow-x: auto;
+    margin-top: 8px;
+    border-radius: 22px;
+}
+
+.kitchen {
+    --viaje: 700ms;
+
+    position: relative;
+    height: 620px;
+    min-width: 1060px;
+    overflow: hidden;
+
+    border: 1px solid var(--rosa-borde);
+    border-radius: 22px;
+
+    /* Piso de baldosas */
+    background:
+            conic-gradient(#f6e3e7 25%, #fffafb 0 50%, #f6e3e7 0 75%, #fffafb 0)
+            0 0 / 56px 56px;
+}
+
+/* Pared de azulejos */
+.k-wall {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 190px;
+
+    background:
+            linear-gradient(#ead4da 2px, transparent 2px) 0 0 / 46px 24px,
+            linear-gradient(90deg, #ead4da 2px, transparent 2px) 0 0 / 46px 48px,
+            linear-gradient(90deg, #ead4da 2px, transparent 2px) 23px 24px / 46px 48px,
+            #fdf6f7;
+
+    border-bottom: 10px solid var(--granate);
+    box-shadow: 0 6px 0 #571b2b22;
+}
+
+.k-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    color: var(--granate);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.k-label b {
+    padding: 1px 6px;
+    background: var(--granate);
+    color: #fff;
+    border-radius: 6px;
+}
+
+.k-label-dark {
+    color: #fff;
+}
+
+.k-label-dark b {
+    background: #fff;
+    color: var(--granate);
+}
+
+/* ---------- COMANDAS ---------- */
+
+.k-rail {
+    position: absolute;
+    top: 18px;
+    left: 24px;
+    width: calc(38% - 24px);
+    height: 152px;
+}
+
+.k-tickets {
+    position: relative;
+    margin-top: 10px;
+    padding-top: 10px;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Riel metálico donde cuelgan las comandas */
+.k-tickets::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -6px;
+    right: -6px;
+    height: 7px;
+
+    background: linear-gradient(#d9cfd2, #a8999e);
+    border-radius: 4px;
+}
+
+.ticket {
+    position: relative;
+    width: 82px;
+    padding: 5px 7px 5px;
+
+    background: #fff;
+    border: 1px solid #ecdde1;
+    border-top: 4px solid var(--rojo-claro);
+    border-radius: 2px 2px 6px 6px;
+
+    box-shadow: 0 4px 8px -4px #571b2b40;
+    transform-origin: top center;
+    transition: border-color 0.3s, background 0.3s, transform 0.3s;
+}
+
+.ticket:nth-child(odd) { transform: rotate(-1.5deg); }
+.ticket:nth-child(even) { transform: rotate(1.5deg); }
+
+.ticket b {
+    display: block;
+    color: var(--vino);
+    font-size: 12px;
+}
+
+.ticket small {
+    display: block;
+    color: var(--texto-suave);
+    font-size: 10px;
+    line-height: 1.3;
+}
+
+.ticket.taken { border-top-color: var(--granate); }
+.ticket.done { border-top-color: #4f9a6b; background: #f4fbf6; }
+.ticket.fail { border-top-color: #c0392b; background: #fdf1f0; }
+.ticket.dup { border-top-color: #d8875c; background: #fff4ec; }
+
+/* ---------- PASE / DESPACHO ---------- */
+
+.k-pass {
+    position: absolute;
+    top: 18px;
+    left: 40%;
+    width: 27%;
+    height: 152px;
+}
+
+.k-pass-window {
+    position: relative;
+    height: 84px;
+    margin-top: 8px;
+
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+
+    background: linear-gradient(#3b1720, #571b2b);
+    border: 5px solid #cfc3c7;
+    border-bottom: 12px solid #b9abb0;
+    border-radius: 10px 10px 4px 4px;
+
+    box-shadow: inset 0 18px 30px -18px #ffb36b;
+}
+
+/* Lámparas de calor */
+.k-pass-window::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 12%;
+    right: 12%;
+    height: 6px;
+
+    background: repeating-linear-gradient(90deg, #ffcf8a 0 30px, transparent 30px 52px);
+    border-radius: 4px;
+    opacity: 0.85;
+}
+
+.k-pass .plate-row {
+    display: flex;
+    gap: 4px;
+    padding-bottom: 2px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.k-pass .plate {
+    font-size: 24px;
+    animation: aparecer 0.4s ease-out;
+}
+
+.k-pass .plate.dup {
+    filter: drop-shadow(0 0 4px #ff8a3d);
+}
+
+.k-pass-count {
+    margin-top: 4px;
+    color: var(--texto-suave);
+    font-size: 11px;
+    text-align: center;
+}
+
+.k-pass-count strong {
+    color: var(--vino);
+    font-size: 15px;
+}
+
+/* ---------- REFRIGERADOR / VITRINA ---------- */
+
+.k-fridge {
+    position: absolute;
+    top: 26px;
+    right: 24px;
+    width: 220px;
+    height: 448px;
+    padding: 12px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    background: linear-gradient(100deg, #8d3343, var(--vino) 55%, #3f1520);
+    border-radius: 18px 18px 8px 8px;
+    box-shadow:
+            inset 0 0 0 3px #ffffff22,
+            0 18px 28px -14px #39131e;
+
+    color: #fff;
+    transition: box-shadow 0.3s, filter 0.3s;
+}
+
+.k-fridge-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.k-fridge-emoji {
+    font-size: 30px;
+}
+
+.k-fridge-head strong {
+    display: block;
+    font-size: 16px;
+    line-height: 1.1;
+}
+
+.k-fridge-head small {
+    color: #f6c9d1;
+    font-size: 11px;
+}
+
+/* Puerta de vidrio con repisas */
+.k-fridge-door {
+    position: relative;
+    flex: 1;
+    padding: 12px 14px 10px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    background:
+            repeating-linear-gradient(#0000 0 62px, #ffffff55 62px 66px),
+            linear-gradient(160deg, #eaf6fb, #cfe3ec);
+    border: 4px solid #e5dadd;
+    border-radius: 10px;
+
+    color: var(--vino);
+}
+
+.k-fridge.warm .k-fridge-door {
+    background:
+            repeating-linear-gradient(#0000 0 62px, #ffffff66 62px 66px),
+            linear-gradient(160deg, #fff1dc, #ffd9b0);
+    box-shadow: inset 0 0 24px #ffb36b88;
+}
+
+.k-handle {
+    position: absolute;
+    left: -11px;
+    top: 30%;
+    width: 7px;
+    height: 70px;
+
+    background: linear-gradient(90deg, #e8e0e2, #a99a9f);
+    border-radius: 4px;
+}
+
+.k-fridge .unit-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px 6px;
+    justify-items: center;
+}
+
+.k-fridge .unit {
+    font-size: 30px;
+    line-height: 1;
+    transition: opacity 0.35s, transform 0.35s, filter 0.35s;
+}
+
+.k-fridge .unit.used {
+    opacity: 0.18;
+    filter: grayscale(1);
+    transform: scale(0.8);
+}
+
+.k-fridge-count {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.k-fridge-count strong {
+    font-size: 38px;
+    line-height: 1;
+}
+
+.k-fridge-count span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.k-lock {
+    align-self: center;
+    padding: 5px 12px;
+
+    background: #ffffff1f;
+    border: 1px dashed #ffffff66;
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.k-lock.held {
+    background: #fff;
+    border: 1px solid #fff;
+    color: var(--vino);
+    animation: candado-ocupado 1.2s ease-in-out infinite alternate;
+}
+
+.k-lock.off {
+    opacity: 0.8;
+}
+
+.k-fridge .resource-badge {
+    align-self: center;
+    background: #ffffff;
+    color: var(--granate);
+}
+
+.k-fridge-foot {
+    color: #f6c9d1;
+    font-size: 10px;
+    text-align: center;
+}
+
+.k-fridge.busy {
+    box-shadow:
+            inset 0 0 0 3px #ffffff55,
+            0 0 0 4px #b83c4d55,
+            0 18px 28px -14px #39131e;
+}
+
+.k-fridge.conflict {
+    box-shadow:
+            inset 0 0 0 3px #ffb38a,
+            0 0 0 5px #d8875c88,
+            0 18px 28px -14px #39131e;
+}
+
+.k-fridge.sold-out .k-fridge-door::after {
+    content: "🚫 AGOTADO";
+
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-8deg);
+
+    padding: 4px 10px;
+
+    background: #c0392b;
+    color: #fff;
+    border-radius: 6px;
+
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
+/* ---------- ZONA DE SECCIÓN CRÍTICA ---------- */
+
+.k-zone {
+    position: absolute;
+    top: 212px;
+    right: 262px;
+    width: 196px;
+    height: 262px;
+
+    border: 3px dashed var(--rojo);
+    border-radius: 16px;
+    background: repeating-linear-gradient(
+            -45deg, #b83c4d0d 0 12px, transparent 12px 24px
+    );
+
+    transition: background 0.3s, border-color 0.3s;
+}
+
+.k-zone-label {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    padding: 3px 10px;
+
+    background: var(--rojo);
+    color: #fff;
+    border-radius: 999px;
+
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.k-zone.busy {
+    background: repeating-linear-gradient(
+            -45deg, #b83c4d22 0 12px, transparent 12px 24px
+    );
+}
+
+/* Sin mutex: varios dentro a la vez */
+.k-zone.crowded {
+    border-color: #d8875c;
+    background: repeating-linear-gradient(
+            -45deg, #d8875c33 0 12px, transparent 12px 24px
+    );
+}
+
+.k-zone.crowded .k-zone-label {
+    background: #c75b35;
+}
+
+/* ---------- FILA DE ESPERA ---------- */
+
+.k-queue {
+    position: absolute;
+    top: 292px;
+    right: 474px;
+    width: 350px;
+    height: 112px;
+    padding: 6px 10px;
+
+    border-top: 3px solid #d8875c;
+    border-bottom: 3px solid #d8875c;
+    background: #fff4ecb3;
+
+    transition: opacity 0.3s, filter 0.3s;
+}
+
+/* Flecha hacia la sección crítica */
+.k-queue::after {
+    content: "➜";
+    position: absolute;
+    right: -26px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    color: #d8875c;
+    font-size: 22px;
+}
+
+.k-queue .k-label {
+    color: #93482e;
+}
+
+.k-queue .k-label b {
+    background: #d8875c;
+}
+
+.k-queue-spots {
+    position: absolute;
+    inset: 30px 10px 22px;
+}
+
+.k-queue-spot {
+    position: absolute;
+    top: 50%;
+    width: 40px;
+    height: 16px;
+    transform: translate(-50%, 4px);
+
+    border: 2px dashed #d8875c88;
+    border-radius: 50%;
+}
+
+.k-queue-note {
+    position: absolute;
+    bottom: 4px;
+    left: 10px;
+
+    color: #93482e;
+    font-size: 10px;
+}
+
+.k-queue.disabled {
+    opacity: 0.45;
+    filter: grayscale(0.7);
+}
+
+/* ---------- FOGONES ---------- */
+
+.k-line-label {
+    position: absolute;
+    left: 24px;
+    bottom: 8px;
+}
+
+.k-line {
+    position: absolute;
+    left: 24px;
+    right: 474px;
+    bottom: 32px;
+    height: 108px;
+
+    display: flex;
+    gap: 10px;
+}
+
+.stove {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    background: linear-gradient(#5a4249, #3b2a30);
+    border-radius: 10px;
+    box-shadow: 0 10px 18px -10px #39131e;
+
+    overflow: hidden;
+    transition: box-shadow 0.3s;
+}
+
+/* Hornillas */
+.stove-top {
+    height: 42px;
+    background:
+            radial-gradient(circle at 30% 50%, #1f1418 0 9px, #77626a 10px 12px, transparent 13px),
+            radial-gradient(circle at 70% 50%, #1f1418 0 9px, #77626a 10px 12px, transparent 13px);
+}
+
+.stove.cooking .stove-top {
+    background:
+            radial-gradient(circle at 30% 50%, #ff8a3d 0 4px, #c0392b 5px 9px, #77626a 10px 12px, transparent 13px),
+            radial-gradient(circle at 70% 50%, #1f1418 0 9px, #77626a 10px 12px, transparent 13px);
+}
+
+.stove-label {
+    flex: 1;
+    margin: 0 6px 6px;
+    padding: 5px 6px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    background: #fff;
+    border-radius: 7px;
+    text-align: center;
+}
+
+.stove-label b {
+    color: var(--vino);
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.stove-label .state {
+    overflow: hidden;
+    color: var(--texto-suave);
+    font-size: 10px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stove.waiting .stove-label { background: #fff1e6; }
+.stove.waiting .state { color: #93482e; font-weight: 700; }
+.stove.active .stove-label { background: #fbe2e7; }
+.stove.active .state { color: var(--granate); font-weight: 700; }
+.stove.owner { box-shadow: 0 0 0 3px var(--granate), 0 10px 18px -10px #39131e; }
+.stove.done .stove-label { background: #f1f8f3; }
+.stove.done .state { color: #2f7a4b; font-weight: 700; }
+.stove.fail .stove-label { background: #fdeeee; }
+.stove.fail .state { color: #b03a2e; font-weight: 700; }
+.stove.conflict .stove-label { background: #fff0e5; }
+.stove.conflict .state { color: #b3532c; font-weight: 700; }
+
+/* ---------- COCINEROS (HILOS) ---------- */
+
+.k-actors {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.chef {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 64px;
+    height: 80px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    transition:
+            transform var(--viaje) cubic-bezier(0.45, 0, 0.2, 1),
+            opacity 0.3s,
+            filter 0.3s;
+}
+
+/* Sombra en el piso */
+.chef::after {
+    content: "";
+    position: absolute;
+    bottom: 10px;
+    width: 40px;
+    height: 10px;
+
+    background: #39131e2e;
+    border-radius: 50%;
+    z-index: -1;
+}
+
+.chef-body {
+    width: 52px;
+    height: 52px;
+
+    display: grid;
+    place-items: center;
+
+    background: #fff;
+    border: 3px solid var(--granate);
+    border-radius: 50%;
+
+    font-size: 30px;
+    line-height: 1;
+
+    box-shadow: 0 6px 14px -6px #571b2b99;
+    transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+
+.chef-tag {
+    margin-top: -8px;
+    padding: 1px 7px;
+
+    background: var(--granate);
+    color: #fff;
+    border-radius: 999px;
+
+    font-size: 10px;
+    font-weight: 800;
+    z-index: 1;
+}
+
+/* Lo que lleva en la mano */
+.chef-item {
+    position: absolute;
+    top: 22px;
+    right: -8px;
+
+    min-width: 28px;
+    height: 28px;
+    padding: 0 3px;
+
+    display: grid;
+    place-items: center;
+
+    background: #fff;
+    border: 2px solid var(--rosa-borde);
+    border-radius: 999px;
+
+    font-size: 16px;
+    box-shadow: 0 3px 8px #571b2b33;
+}
+
+.chef-item:empty {
+    display: none;
+}
+
+/* Globo de diálogo */
+.chef-bubble {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+
+    padding: 5px 9px;
+
+    background: #fff;
+    border: 1.5px solid var(--granate);
+    border-radius: 10px;
+
+    color: var(--vino);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.9);
+    transition: opacity 0.2s, transform 0.2s;
+    box-shadow: 0 6px 14px -8px #571b2b;
+}
+
+.chef-bubble::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+
+    border: 6px solid transparent;
+    border-top-color: var(--granate);
+}
+
+.chef.talk .chef-bubble {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+}
+
+.chef.talk {
+    z-index: 900 !important;
+}
+
+/* Caminando */
+.chef.walking .chef-body {
+    animation: pasito 0.26s ease-in-out infinite alternate;
+}
+
+@keyframes pasito {
+    from { transform: translateY(0) rotate(-7deg); }
+    to   { transform: translateY(-5px) rotate(7deg); }
+}
+
+/* En la fila */
+.chef.waiting .chef-body {
+    background: #ffe8db;
+    border-color: #d8875c;
+    animation: esperar-turno 1.5s ease-in-out infinite;
+}
+
+.chef.waiting .chef-bubble {
+    border-color: #d8875c;
+}
+
+/* Dueño del mutex */
+.chef.owner .chef-body {
+    background: #fbe2e7;
+    box-shadow: 0 0 0 5px #842b3a40, 0 6px 14px -6px #571b2b99;
+}
+
+.chef.owner::before {
+    content: "🔒";
+    position: absolute;
+    top: 18px;
+    left: -10px;
+    font-size: 16px;
+    z-index: 2;
+}
+
+/* Dentro de la sección crítica */
+.chef.inside .chef-body {
+    background: #fbe2e7;
+}
+
+/* Reserva duplicada */
+.chef.dup .chef-body {
+    background: #ffe1cf;
+    border-color: #c75b35;
+}
+
+.chef.dup .chef-item {
+    background: #c75b35;
+    border-color: #c75b35;
+    animation: sacudir 0.35s 3;
+}
+
+.chef.dup .chef-bubble {
+    border-color: #c75b35;
+    color: #93482e;
+}
+
+/* Sin stock */
+.chef.sad .chef-body {
+    background: #f3eaec;
+    border-color: #b9a3a9;
+}
+
+.chef.sad .chef-item {
+    background: #c0392b;
+    border-color: #c0392b;
+}
+
+.chef.shake .chef-body {
+    animation: sacudir 0.35s 2;
+}
+
+/* Terminó */
+.chef.finished .chef-body {
+    border-color: #4f9a6b;
+}
+
+.chef.ghost {
+    opacity: 0.6;
+}
+
+.kitchen-foot {
+    margin-top: 10px;
+
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+
+    color: var(--texto-suave);
+    font-size: 12px;
+}
+
+#cook-progress {
+    color: var(--granate);
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chef,
+    .chef .chef-body {
+        transition: opacity 0.2s;
+        animation: none !important;
+    }
 }
